@@ -6,24 +6,35 @@
   gray: rgb(72, 79, 89),
   light-gray: rgb(237, 237, 238),
   font: "New Computer Modern Sans",
-  header-logo: "logo_text_white.png",
+  header-logo: "MarchioBianco.png",
   title-background: "bg.svg",
-  background-logo: "logo_text.png",
+  background-logo: "MarchioRosso.png",
   footer-wave: "bg_wave.svg",
 )
 
 #let palette-state = state("unipd-theme-palette", unipd-palette)
 #let with-palette = f => context f(palette-state.at(here()))
 
+#let unipd-author = state("unipd-author", none)
+#let unipd-date = state("unipd-date", none)
+#let unipd-progress-bar = state("unipd-progress-bar", true)
+
 #let title-background = with-palette(palette => {
   place(image(palette.title-background, width: 100%, fit: "stretch"))
   place(
-    bottom + right, dx: -5%, dy: -5%,
-    image(palette.background-logo, height: 18%)
+    bottom + right, dx:-2%, dy: -2%,
+    image(palette.background-logo, height: 15%)
   )
 })
 
-#let unipd-theme(aspect-ratio: "4-3", palette: unipd-palette, body) = {
+#let unipd-theme(
+  aspect-ratio: "16-9-extended",
+  palette: unipd-palette,
+  author: none,
+  date: none,
+  progress-bar: true,
+  body,
+) = {
   set page(margin: 0pt)
   set page(paper: "presentation-" + aspect-ratio) if aspect-ratio != "16-9-extended"
   set page(width: 1058.27pt, height: 595.28pt) if aspect-ratio == "16-9-extended"
@@ -34,6 +45,9 @@
   set list(marker: text("•", fill: palette.main.darken(20%)))
 
   palette-state.update(palette)
+  unipd-author.update(author)
+  unipd-date.update(date)
+  unipd-progress-bar.update(progress-bar)
   body
 }
 
@@ -57,12 +71,17 @@
     date = ""
   }
 
+  // Feed footer with author and date
+  if authors.at(0) != none { unipd-author.update(authors.join(", ")) }
+  if date != none { unipd-date.update(date) }
+
   // Title, subtitle, author and date
   v(20%)
   align(
     center,
-    box(inset: (x: 2em), text(size: 46pt, fill: white, title))
+    box(inset: (x: 2em), text(size: 40pt, fill: white, title))
   )
+  v(4%)
   align(
     center,
     box(inset: (x: 2em), text(size: 30pt, fill: white, subtitle))
@@ -73,7 +92,7 @@
     rows: (auto,),
     columns: (1fr,) * authors.len(),
     column-gutter: 2em,
-    ..authors.map(author => align(center, text(size: 24pt, fill: white, author)))
+    ..authors.map(author => align(center, text(size: 30pt, fill: white, author)))
   ))
   place(bottom, dx: 7.5%, dy: -30%, text(size: 24pt, fill: white, date))
 })
@@ -83,20 +102,28 @@
   place(right, dx: -2%, dy: 1%, image(palette.header-logo, height: 10%))
   // Section name in header
   place(dx: 2%, dy: 4.5%, text(size: 34pt, fill: white, toolbox.current-section))
+  // Progress bar
+  place(top, context if unipd-progress-bar.get() {
+    toolbox.progress-ratio(ratio => grid(
+      rows: 4pt,
+      columns: (ratio * 100%, 1fr),
+      rect(width: 100%, height: 100%, fill: palette.main, stroke: none),
+      rect(width: 100%, height: 100%, fill: palette.gray, stroke: none),
+    ))
+  })
 })
 
 #let footer = with-palette(palette => {
   place(bottom, image(palette.footer-wave, width: 100%))
-  // Slide number in the footer
-  place(
-    bottom + right, dx: -2.5%, dy: -2.5%,
-    text(
-      size: 18pt,
-      fill: palette.main.lighten(50%)
-    )[
-      #toolbox.slide-number of #toolbox.last-slide-number
-    ]
-  )
+  let cell(it) = align(center + horizon, text(size: 18pt, fill: white, it))
+  place(bottom, grid(
+    columns: (25%, 1fr, 15%, 10%),
+    rows: (2em,),
+    [],
+    cell(context unipd-author.get()),
+    cell(context unipd-date.get()),
+    cell[#toolbox.slide-number ~/~ #toolbox.last-slide-number],
+  ))
 })
 
 #let slide(title: none, body) = polylux.slide({
@@ -114,7 +141,7 @@
     )
     v(.7em)
   }
-
+  set text(size: 26pt)
   v(1fr)
   block(width: 100%, inset: (x: 2em), body)
   v(2fr)
