@@ -191,3 +191,9 @@
     make_block_fn(_ => rgb(0, 128, 0)),
   )
 }
+
+#let side-by-side(columns: none, gutter: 1fr, ..bodies) = toolbox.side-by-side(
+  columns: columns,
+  gutter: gutter,
+  ..bodies.pos().map(b => align(center, b)),
+)
